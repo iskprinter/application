@@ -1,0 +1,14 @@
+<mat-toolbar>
+  <a routerLink="/" style="text-decoration: none; color: inherit;">
+    <div matBadge="Beta" matBadgeOverlap="false" class="stretch-badge">
+      {{title}}
+    </div>
+  </a>
+  <span style="flex: 1 1 auto;"></span>
+  @if (isLoggedIn()) {
+    <button mat-raised-button (click)="logOut()">
+      Log Out
+    </button>
+  }
+</mat-toolbar>
+<ng-content></ng-content>

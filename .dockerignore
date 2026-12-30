@@ -1,0 +1,7 @@
+.angular
+.dockerignore
+.git
+coverage
+dist
+node_modules
+README.md

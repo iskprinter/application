@@ -1,36 +1,46 @@
-# iskprinter/application
+# application
 
-Terraform configuration to deploy all application-layer ISK Printer components
+The backend and frontend of [IskPrinter](https://iskprinter.com).
 
-## Local Development Instructions
+## Setup
 
-1. Deploy the application.
+1. Install the NodeJS dependencies.
     ```
-    ENV_NAME=test  # or 'prod'
-    terragrunt apply --terragrunt-working-dir "./config/${ENV_NAME}"
+    npm install
     ```
-
-1. Get the certificate contents and save it locally.
+1. Generate keys and certificates.
     ```
-    kubectl get secret tls-frontend \
-        -n iskprinter \
-        -o json \
-        | jq -r '.data["tls.crt"]' \
-        | base64 -d \
-        >~/Desktop/iskprinter-test.com.pem
-    kubectl get secret tls-api \
-        -n iskprinter \
-        -o json \
-        | jq -r '.data["tls.crt"]' \
-        | base64 -d \
-        >~/Desktop/api.iskprinter-test.com.pem
+    ./scripts/generate-keys.sh
     ```
+1. For MacOS, add the TLS certificate to your `login` keychain. Then, inside Keychain Access, double-click on each certificate and set the trust level as "Always Trusted".
 
-1. Add each of the certificates to your `login` keychain. Then, inside Keychain Access, double-click on each certificate and set the trust level as "Always Trusted".
+## Usage
 
-1. In a separate shell, start the minikube tunnel.
-   ```
-   minikube tunnel
-   ```
-
-1. Visit https://iskprinter-test.com to confirm that the page is visible and the certificate is trusted.
+1. Start a MongoDB container in a separate shell process.
+    ```
+    container run \
+        --name mongodb \
+        --publish 127.0.0.1:27017:27017 \
+        --rm \
+        --volume mongodb:/data/db \
+        mongo:8 \
+        --bind_ip_all \
+        --ipv6
+1. Export the relevant environment variables into the shell.
+    ```
+    export DB_URL="mongodb://[$(
+        container inspect mongodb \
+        | jq -er '.[0].status.networks[0].ipv6Address | capture("^(?<ipAddress>[^/]+)/.*$") | .ipAddress'
+    )]:27017"
+    export CLIENT_ID='<client-id>'
+    export CLIENT_SECRET='<client-secret>'
+    export JWT_PUBLIC_KEY_PATH='<path-to-jwt-public-key>'
+    export JWT_PRIVATE_KEY_PATH='<path-to-jwt-private-key>'
+    ```
+1. Start the dev server.
+    ```
+    npm start
+    ```
+    This will:
+    * Activate continuous TypeScript compilation (`tsc --watch`)
+    * Serve the compiled output, restarting on changes (`node --watch`)
